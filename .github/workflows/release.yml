@@ -1,4 +1,4 @@
-name: Build Windows and Mac
+name: Build Windows
 on:
   workflow_dispatch:
 permissions:
@@ -12,14 +12,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           V="v$(node -p "require('./package.json').version")"
-          gh release view "$V" || gh release create "$V" --target "$GITHUB_SHA" --title "AzamatPanick $V" --notes "Windows: AzamatPanick-Windows-Setup.exe. Mac: AzamatPanick-Mac.dmg."
+          gh release view "$V" || gh release create "$V" --target "$GITHUB_SHA" --title "AzamatPanick $V" --notes "Windows: AzamatPanick-Windows-Setup.exe."
   build:
     needs: release
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     defaults:
       run:
         shell: bash
@@ -29,4 +25,4 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run dist
-      - run: gh release upload "v$(node -p "require('./package.json').version")" dist/AzamatPanick-*.$([ "$RUNNER_OS" = Windows ] && echo exe || echo dmg) --clobber
+      - run: gh release upload "v$(node -p "require('./package.json').version")" dist/AzamatPanick-Windows-Setup.exe --clobber
