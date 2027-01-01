@@ -6,15 +6,11 @@
 
 ## Скачать
 
-Откройте раздел **Releases** справа на странице репозитория:
-
-- **Windows 10/11:** `AzamatPanick-Windows-Setup.exe`
-- **MacBook (Intel и Apple Silicon):** `AzamatPanick-Mac.dmg`
+[Скачать для Windows 10/11](../../releases/latest/download/AzamatPanick-Windows-Setup.exe)
 
 Программа не подписана платным сертификатом, поэтому система покажет предупреждение при первом запуске:
 
 - **Windows:** «Подробнее» → «Выполнить в любом случае».
-- **Mac:** попробуйте открыть программу, затем Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть».
 
 ## Вход
 
@@ -30,6 +26,6 @@
 
 ## Выпуск новой версии
 
-Поменяйте `version` в `package.json`, затем откройте Actions → Build Windows and Mac → Run workflow. GitHub сам соберёт оба файла и создаст релиз.
+Поменяйте `version` в `package.json`, затем откройте Actions → Build Windows → Run workflow. GitHub сам соберёт установщик и создаст релиз.
 
 Запуск из исходников: `npm ci`, затем `npm start`.
