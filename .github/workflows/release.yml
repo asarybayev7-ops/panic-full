@@ -1,0 +1,39 @@
+name: Build Windows and Mac
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/PanicFull-*.exe
+            dist/PanicFull-*.dmg
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: |
+          ls -la out
+          V="v$(node -p "require('./package.json').version")"
+          gh release create "$V" out/* --target "$GITHUB_SHA" --title "Panic Full $V" --notes "Windows: PanicFull-Windows-Setup.exe. Mac: PanicFull-Mac.dmg."
+        env:
+          GH_TOKEN: ${{ github.token }}
