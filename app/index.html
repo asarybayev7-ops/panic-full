@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мой Panic Full</title>
+<meta name="claude:search" content="Анализатор логов panic-full для iPhone. Вставляете текст лога, открываете файл .ips или вводите код, страница определяет модель и показывает на схеме телефона, какую деталь проверить первой. Есть справочник кодов SMC по моделям и список собственных кодов. iPhone panic log analyzer, kernel panic reader.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#f3efe9);--pan:light-dark(#fff,#24211e);--dim:light-dark(#5c5650,#b3aaa0);--line:light-dark(#c9c4bc,#45403a);--hot:light-dark(#c8371e,#ff6a4d);--on:light-dark(#fff,#1a0c08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1120px;margin:auto;padding:24px 16px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+h2{font-size:26px;line-height:1.15;margin:0 0 12px}h3{font-size:18px;margin:18px 0 4px}p{margin:0 0 10px;max-width:68ch}
+.dim{color:var(--dim);font-size:14px}a{color:inherit}
+button,select,input,textarea,.file{font:inherit;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:9px 13px;max-width:100%}
+button,.file{cursor:pointer}button.main{background:var(--hot);color:var(--on);border-color:var(--hot);font-weight:600}
+:focus-visible,.file:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}label{font-size:14px;font-weight:600}
+code{font-size:.94em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<style>
+html:not(.ok) body>:not(#gate){display:none!important}
+#gate form{max-width:460px;margin:12vh auto 0}html.ok #gate form,html:not(.ok) #gbar{display:none}
+#gate-token{width:100%;margin:4px 0 10px;font-family:ui-monospace,monospace}#gbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+</style>
+<div id="gate" class="in" style="padding-bottom:0">
+<form id="gform"><h1>Мой Panic Full</h1><p>Введите токен доступа, который вам выдал владелец программы.</p>
+<label for="gate-token">Токен</label><input id="gate-token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="PF1.…">
+<button class="main">Войти</button><p id="gmsg" role="alert" style="margin-top:10px"></p></form>
+<div id="gbar"><span class="dim" id="gwho"></span><button type="button" id="gout">Выйти</button></div>
+</div>
+<script>
+{const PUB="BPOIrNDye7wnsP2RLRPwsyck7-6xa6nx8rIu78wgf9kxaqUiOXQcVnzAD7MdxrrSrfqvP7O76pThWfxnyLKnWyY",$=i=>document.getElementById(i),K="panic-token",root=document.documentElement;
+const un=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const store=(f)=>{try{return f(localStorage)}catch(e){return null}};
+let end=0;
+async function check(tok){
+if(!globalThis.crypto?.subtle)throw Error("Этот браузер не поддерживает проверку токена. Откройте программу в свежем Chrome, Edge или Safari.");
+let d,ok=false;try{const[v,p,s]=tok.split(".");if(v==="PF1"){const key=await crypto.subtle.importKey("raw",un(PUB),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,un(s),new TextEncoder().encode(v+"."+p));d=JSON.parse(new TextDecoder().decode(un(p)))}}catch(e){ok=false}
+if(!ok)throw Error("Токен неверный. Скопируйте его целиком и попробуйте ещё раз.");
+if(d.e&&Date.now()>d.e)throw Error("Срок токена истёк. Попросите у владельца новый.");return d}
+function lock(msg){end=0;root.classList.remove("ok");store(l=>l.removeItem(K));$("gmsg").textContent=msg||""}
+async function enter(tok){tok=tok.replace(/\s+/g,"");try{const d=await check(tok);end=d.e;store(l=>l.setItem(K,tok));$("gate-token").value="";$("gmsg").textContent="";
+$("gwho").textContent="Доступ: "+d.n+(d.e?", до "+new Date(d.e).toLocaleDateString("ru-RU"):", бессрочно");root.classList.add("ok")}catch(e){lock(e.message)}}
+$("gform").onsubmit=e=>{e.preventDefault();enter($("gate-token").value)};$("gout").onclick=()=>lock();
+setInterval(()=>{if(end&&Date.now()>end)lock("Срок токена истёк. Попросите у владельца новый.")},30000);
+const old=store(l=>l.getItem(K));if(old)enter(old)}
+</script>
+<style>
+.top{display:grid;gap:20px}@media(min-width:800px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+textarea{width:100%;height:150px;font:13px/1.45 ui-monospace,monospace;display:block;margin-top:4px}
+#f{position:absolute;opacity:0;width:1px;height:1px}#m{width:100%;margin-top:4px}
+.res{background:var(--pan);border-radius:10px;padding:18px;display:grid;grid-template-columns:minmax(110px,32%) minmax(0,1fr);gap:16px;align-items:start;scroll-margin-top:10px}
+.res svg{width:100%;height:auto;display:block}
+.z{fill:var(--bg);stroke:var(--line);stroke-width:2}.z.on{fill:var(--hot);stroke:var(--hot)}#z-coil{fill:none;stroke-width:9}#z-coil.on{stroke:var(--hot)}
+svg text{font-size:13px;fill:var(--dim);text-anchor:middle}svg text.on{fill:var(--on);font-weight:600}#t-coil.on{fill:var(--ink)}
+.part{font-size:clamp(22px,4vw,32px);font-weight:800;line-height:1.1;margin:4px 0 8px}
+ul{padding-left:18px;margin:4px 0 10px}.it{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+@media(max-width:430px){.res{padding:14px;gap:12px}}
+</style>
+<main class="in">
+<h1>Мой Panic Full</h1>
+<p>Вставьте лог, и страница покажет, какую деталь проверить первой. Лог остаётся на вашем устройстве.</p>
+<div class="top">
+<section>
+<label for="t">Текст лога или только код</label>
+<textarea id="t" spellcheck="false" autocomplete="off" placeholder="panicString… или 0x300000, или 3145728"></textarea>
+<div style="margin-top:10px"><label for="m">Модель</label><select id="m"></select></div>
+<div class="row"><button class="main" id="go">Проверить</button><label class="file">Открыть .ips<input type="file" id="f" accept=".ips,.txt,.json,.log,text/plain,application/json,application/octet-stream"></label><button id="cl">Очистить</button></div>
+<p class="dim" style="margin-top:12px">Примеры для пробы:</p>
+<div class="row" id="ex" style="margin-top:0"></div>
+</section>
+<section class="res" id="res" aria-live="polite">
+<svg viewBox="0 0 200 410" role="img" aria-label="Схема iPhone изнутри с выделенной деталью">
+<rect x="4" y="4" width="186" height="402" rx="30" fill="none" stroke="var(--ink)" stroke-width="5"/>
+<rect class="z" id="z-front" x="52" y="16" width="90" height="26" rx="10"/><text id="t-front" x="97" y="34">датчики</text>
+<rect class="z" id="z-board" x="18" y="52" width="72" height="196" rx="8"/><text id="t-board" x="54" y="92">плата</text>
+<rect class="z" id="z-batt" x="98" y="52" width="68" height="262" rx="8"/><text id="t-batt" x="132" y="84">АКБ</text>
+<rect class="z" id="z-power" x="172" y="92" width="24" height="88" rx="6"/><text id="t-power" transform="translate(189 136) rotate(-90)">кнопка</text>
+<circle class="z" id="z-coil" cx="97" cy="200" r="52"/><text id="t-coil" x="97" y="204">катушка</text>
+<rect class="z" id="z-port" x="18" y="326" width="158" height="62" rx="12"/><text id="t-port" x="97" y="362">нижний шлейф</text>
+</svg>
+<div id="out"></div>
+</section>
+</div>
+</main>
+<style>
+.ref{background:var(--pan)}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--dim)}
+.g{font-weight:800;padding-top:20px}.add{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}.add>*>*{width:100%}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+<section class="ref"><div class="in">
+<h2>Коды по моделям</h2>
+<label for="q">Поиск по модели, коду или детали</label><input id="q" style="width:100%;margin:4px 0 8px" placeholder="например 15 Pro или 524288">
+<table><thead><tr><th>Код</th><th>Деталь</th><th>Надёжность</th></tr></thead><tbody id="tb"></tbody></table>
+</div></section>
+<section class="in">
+<h2>Мои коды</h2>
+<p>Для iPhone 18 Pro, 18 Pro Max, 17, 17e и 16e проверенных таблиц SMC я не нашёл. Когда ремонт подтвердит деталь, запишите код сюда, и анализатор начнёт его узнавать.</p>
+<div class="add"><div><label for="am">Модель</label><select id="am"></select></div><div><label for="ac">Код</label><input id="ac" placeholder="0x600000"></div><div><label for="ap">Деталь</label><select id="ap"></select></div><div><button class="main" id="ab">Сохранить код</button></div></div>
+<p class="dim" id="am2" style="margin-top:8px" role="status">Коды хранятся только в этом браузере.</p>
+<div id="mine"></div>
+<h3>Где взять лог</h3><p>Настройки → Конфиденциальность и безопасность → Аналитика и улучшения → Данные аналитики → файл <code>panic-full-….ips</code>.</p>
+<p class="dim">Источники кодов: <a href="https://www.ifixit.com/Wiki/iPhone_SMC_Panic_Assertion_Failed">iFixit, SMC</a>, <a href="https://www.ifixit.com/Wiki/iPhone_Kernel_Panics">iFixit, Kernel Panics</a>, <a href="https://www.ipadrehab.com/article.cfm?ArticleNumber=49">iPad Rehab</a>, <a href="https://nopowerfix.com/iphone/panic-log-analyzer/">NoPowerFix</a>. Проверено 1 января 2027. Результат подсказывает, с чего начать, и не заменяет проверку заведомо исправной деталью.</p>
+</section>
+<script>
+/*CORE*/
+const MODELS={"iPhone10,1":"iPhone 8","iPhone10,4":"iPhone 8","iPhone10,2":"iPhone 8 Plus","iPhone10,5":"iPhone 8 Plus","iPhone10,3":"iPhone X","iPhone10,6":"iPhone X","iPhone11,8":"iPhone XR","iPhone11,2":"iPhone XS","iPhone11,4":"iPhone XS Max","iPhone11,6":"iPhone XS Max","iPhone12,1":"iPhone 11","iPhone12,3":"iPhone 11 Pro","iPhone12,5":"iPhone 11 Pro Max","iPhone12,8":"iPhone SE 2020","iPhone13,1":"iPhone 12 mini","iPhone13,2":"iPhone 12","iPhone13,3":"iPhone 12 Pro","iPhone13,4":"iPhone 12 Pro Max","iPhone14,4":"iPhone 13 mini","iPhone14,5":"iPhone 13","iPhone14,2":"iPhone 13 Pro","iPhone14,3":"iPhone 13 Pro Max","iPhone14,6":"iPhone SE 2022","iPhone14,7":"iPhone 14","iPhone14,8":"iPhone 14 Plus","iPhone15,2":"iPhone 14 Pro","iPhone15,3":"iPhone 14 Pro Max","iPhone15,4":"iPhone 15","iPhone15,5":"iPhone 15 Plus","iPhone16,1":"iPhone 15 Pro","iPhone16,2":"iPhone 15 Pro Max","iPhone17,5":"iPhone 16e","iPhone17,3":"iPhone 16","iPhone17,4":"iPhone 16 Plus","iPhone17,1":"iPhone 16 Pro","iPhone17,2":"iPhone 16 Pro Max","iPhone18,5":"iPhone 17e","iPhone18,3":"iPhone 17","iPhone18,4":"iPhone Air","iPhone18,1":"iPhone 17 Pro","iPhone18,2":"iPhone 17 Pro Max","iPhone19,2":"iPhone 18 Pro","iPhone19,3":"iPhone 18 Pro Max","iPhone19,7":"iPhone 18 Pro Max"};
+const NAMES=[...new Set(Object.values(MODELS))];
+const PARTS={port:["Нижний шлейф (зарядка)",["Осмотрите разъём шлейфа на плате и следы влаги","Поставьте заведомо исправный шлейф с датчиком давления: в дешёвых копиях его может не быть","Если не помогло, проверьте линии датчика на плате"]],
+front:["Шлейф передних датчиков",["Переподключите верхний шлейф датчиков и осмотрите разъём","Проверьте с заведомо исправным шлейфом","Учтите: после замены могут пропасть True Tone, автояркость и Face ID"]],
+batt:["Аккумулятор или его линия данных",["Переподключите АКБ и осмотрите разъём","Проверьте с исправной АКБ с рабочим контроллером","Если не помогло, проверьте линию данных АКБ на плате"]],
+coil:["Катушка беспроводной зарядки",["Переподключите шлейф катушки (задняя крышка)","Осмотрите его, если крышку меняли или снимали лазером","Учтите: датчик катушки привязан к телефону, нужна родная деталь или настройка"]],
+power:["Шлейф кнопки питания / вспышки",["Осмотрите шлейф, особенно после замены крышки","Переподключите разъём","Проверьте с заведомо исправным шлейфом"]],
+board:["Материнская плата",["Исключите шлейфы: включите плату с минимумом деталей","Осмотрите плату на влагу и следы удара","Дальше нужны схема и измерения"]],
+soft:["Скорее всего, программный сбой",["Обновите iOS","Сделайте копию и восстановите через компьютер","Если ошибка вернулась на чистой системе, проверяйте железо"]],
+unk:["Деталь не определена",["Сравните 2–3 свежих лога: повторяется ли код","Отключайте и проверяйте шлейфы по одному, начните с нижнего","Когда найдёте причину, сохраните код в «Мои коды»"]]};
+const CONF=["источники расходятся","один источник","несколько источников","ваш код"];
+// [код, деталь, надёжность, примечание]
+const G=[
+{n:["iPhone 13 mini","iPhone 13","iPhone 13 Pro","iPhone 13 Pro Max"],c:[[0x800,"port",2],[0x1000,"front",2],[0x10000,"front",0,"в части таблиц вместо 0x1000"],[0x4000,"batt",2],[0x40000,"batt",0,"в части таблиц вместо 0x4000"],[0x400,"board",2,"гироскоп на нижней плате, только 13 mini"]]},
+{n:["iPhone 14","iPhone 14 Plus"],c:[[0x100000,"port",2],[0x200000,"front",2],[0x400000,"coil",2],[0x500000,"batt",0,"либо АКБ, либо нижний шлейф вместе с катушкой"]]},
+{n:["iPhone 14 Pro","iPhone 14 Pro Max"],c:[[0x40000,"port",2],[0x80000,"front",2],[0x100000,"power",2],[0x41,"batt",2],[0x20000,"board",2,"гироскоп на нижней плате"]]},
+{n:["iPhone 15","iPhone 15 Plus"],c:[[0x80000,"port",2],[0x100000,"front",2],[0x200000,"coil",2],[0xa1,"batt",2]]},
+{n:["iPhone 15 Pro","iPhone 15 Pro Max"],c:[[0x300000,"port",2],[0x100000,"port",1],[0x200000,"front",0],[0x400000,"coil",2],[0xa1,"batt",2]]},
+{n:["iPhone 16","iPhone 16 Plus"],c:[[0x80000,"port",1],[0x180000,"port",1],[0x200000,"coil",1],[0x380000,"board",1,"соединение половин платы"]]},
+{n:["iPhone 16 Pro","iPhone 16 Pro Max"],c:[[0x300000,"port",2],[0x200000,"port",0]]},
+{n:["iPhone Air"],c:[[0x3800000,"port",1],[0x2000000,"coil",1]]},
+{n:["iPhone 17 Pro","iPhone 17 Pro Max"],c:[[0x600000,"port",1],[0x800000,"coil",1]]}];
+const hex=n=>"0x"+n.toString(16);
+const pop=n=>n.toString(2).replace(/0/g,"").length;
+function codesFor(model,mine){const g=G.find(x=>x.n.includes(model));let c=g?g.c.filter(r=>r[0]!==0x400||model==="iPhone 13 mini"):[];const my=(mine||[]).filter(x=>x.m===model).map(x=>[x.c,x.p,3]);return my.concat(c.filter(r=>!my.some(y=>y[0]===r[0])))}
+function decode(code,table){let e=table.find(r=>r[0]===code);if(e)return{hit:[e],rest:0};let rest=code,hit=[];for(const r of [...table].sort((a,b)=>pop(b[0])-pop(a[0])||b[2]-a[2]))if(r[0]&&((rest&r[0])>>>0)===r[0]){hit.push(r);rest=(rest&~r[0])>>>0}return{hit,rest}}
+function read(txt){txt=txt.replace(/^\uFEFF/,"");let p="",prod="",ios="",date="";const nl=txt.indexOf("\n");
+for(const s of [txt.slice(nl+1),txt]){try{const j=JSON.parse(s);if(j&&j.panicString){p=String(j.panicString);prod=j.product||"";ios=j.build||"";date=j.date||"";break}}catch(e){}}
+const k=x=>(txt.match(new RegExp('"'+x+'"\\s*:\\s*"([^"]*)"'))||[])[1]||"";
+if(!p){const a=txt.search(/"?panicString/i);p=a>=0?txt.slice(a):txt;const b=p.search(/"?(processByPid|binaryImages)/);if(b>0)p=p.slice(0,b);p=p.replace(/\\n/g,"\n")}
+return{p,prod:prod||k("product")||(txt.match(/iPhone\d\d,\d/)||[])[0]||"",ios:ios||k("os_version")||k("build"),date:date||k("date")||k("timestamp")}}
+const RULES=[
+[/AppleSocHot|Hot Hot Hot/i,"board","Перегрев процессора (AppleSocHot)","Линия между контроллером питания и процессором. Греть могут и соседние узлы: Wi-Fi, звук."],
+[/\bANS2?\b|AppleNVMe|NVMe/i,"board","Память NAND (ANS)","Микросхема памяти или её линии связи. Сначала сохраните данные клиента."],
+[/SEP ROM|SEP Panic|sks request timeout|AppleSEP/i,"board","Secure Enclave (SEP)","Микросхема SEP ROM или её связь с процессором."],
+[/AOP NMI POWER/i,"power","AOP NMI POWER","Шлейф кнопки питания или узел передней камеры."],
+[/PressureController/i,"port","Датчик давления","Барометр стоит на нижнем шлейфе."],
+[/K2|Bosch/,"port","AOP: звуковой тракт","Нижний шлейф, сигнал динамика. Проверьте следы влаги."],
+[/AOP PANIC/i,"port","AOP: процессор датчиков","Начните с замены шлейфов: нижний, затем передние датчики."],
+[/AppleBCMWLAN|\bwlan\b/i,"board","Wi-Fi / Bluetooth","Модуль Wi-Fi или его питание."],
+[/baseband/i,"board","Модем","Модем или его питание. Проверьте, виден ли IMEI."],
+[/Tristar|Hydra|Apple PPM/i,"port","Цепь зарядки","Сначала нижний шлейф, затем микросхема зарядки на плате."],
+[/i2c/i,"board","Шина I2C","Устройство на шине не отвечает. Какое именно, видно по номеру шины и схеме модели. Отключайте шлейфы по одному."],
+[/undefined kernel instruction/i,"soft","Undefined kernel instruction","Чаще программная ошибка. Если повторяется после восстановления, подозревайте ОЗУ или NAND."],
+[/kernel data abort/i,"soft","Kernel data abort","Программная ошибка или область процессора."]];
+function analyze(txt,sel,mine){const r=read(txt),model=sel||MODELS[r.prod]||"",items=[],s=r.p,bare=txt.trim().match(/^(0x[0-9a-f]+|\d{2,10})$/i);
+let arr=[];if(bare)arr=[bare[1]];else{const a=s.match(/sensor\s*array[^\n]{0,24}?\bis\b\s*:?\s*((?:0x[0-9a-f]+|\d+)(?:\s*,\s*(?:0x[0-9a-f]+|\d+))*)/i)||s.match(/sensor\s*array\s*[:=]?\s*((?:0x[0-9a-f]+|\d{2,}))/i)||(/SMC/i.test(s)&&s.match(/assertion failed[^\n\[]{0,40}\[\s*(0x[0-9a-f]+)/i));if(a)arr=a[1].split(",")}
+const codes=arr.map(Number).filter(n=>n>0&&n<=0xffffffff);
+for(const c of codes){const t=codesFor(model,mine),d=decode(c,t);for(const h of d.hit)items.push({p:h[1],k:`SMC ${hex(c)} (${c})`+(h[0]!==c?`, часть ${hex(h[0])}`:""),n:h[3]||"",c:CONF[h[2]]});
+if(d.rest)items.push({p:"unk",k:`SMC ${hex(c)} (${c})`+(d.hit.length?`, остаток ${hex(d.rest)}`:""),n:!model?"Выберите модель: один и тот же код на разных iPhone означает разные детали.":t.length?"Этого кода нет в таблице для "+model+".":"Для "+model+" проверенной таблицы кодов пока нет."})}
+const ms=s.match(/missing\s*sensor\W{0,3}s?\W{0,3}\s*([^\n]{2,80})/i);
+if(ms||(!codes.length&&txt.trim().length<12)){const z=(ms?ms[1]:txt).replace(/prso/gi,"prs0").replace(/tgo/gi,"tg0"),seen=new Set;
+for(const q of z.match(/\b(mic\d|prs0|tg0[bv])\b/gi)||[]){const x=q.toLowerCase();if(seen.has(x))continue;seen.add(x);
+if(x==="mic1"||x==="prs0")items.push({p:"port",k:"Нет датчика "+q,n:x==="prs0"?"Барометр на нижнем шлейфе.":"Нижний микрофон."+(model==="iPhone SE 2020"?" На SE 2020 бывает и плата.":"")});
+else if(x==="mic2")items.push({p:"power",k:"Нет датчика "+q,n:"Задний микрофон на шлейфе кнопки питания или вспышки."});
+else if(x[0]==="t")items.push({p:"batt",k:"Нет датчика "+q,n:"Данные АКБ."+(/11 Pro/.test(model)?" На 11 Pro и 11 Pro Max проверьте и нижний шлейф.":"")});
+else items.push({p:"unk",k:"Нет датчика "+q,n:"Микрофон не из таблицы, проверьте шлейфы по схеме модели."})}
+if(ms&&!seen.size)items.push({p:"unk",k:"Нет датчика: "+ms[1].trim().slice(0,40),n:"Такого датчика нет в таблице."})}
+if(!items.length){const head=s.split(/\n(?:Debugger message|Panicked task|Kernel version)/)[0].slice(0,1500);
+for(const u of RULES)if(u[0].test(head)){items.push({p:u[1],k:u[2],n:u[3]});break}
+if(!items.length){const w=head.match(/no (?:successful )?check-?ins? from\s+([\w.\-]+)/i);if(w)items.push(/thermalmonitord/i.test(w[1])?{p:"unk",k:"Watchdog: thermalmonitord",n:"Не отвечает один из датчиков, но лог его не назвал. Начните с нижнего шлейфа, затем кнопка питания и АКБ."}:{p:"soft",k:"Watchdog: "+w[1],n:"Служба iOS не ответила вовремя."})}}
+return{...r,model,items,codes}}
+/*END*/
+</script>
+<script>
+{const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let mine=[];try{mine=JSON.parse(localStorage.getItem("panic-mine"))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem("panic-mine",JSON.stringify(mine));return true}catch(e){return false}};
+const opts=[...NAMES].reverse().map(n=>`<option>${n}</option>`).join("");
+$("m").innerHTML='<option value="">Определить по логу</option>'+opts;$("am").innerHTML=opts;$("am").value="iPhone 18 Pro Max";
+$("ap").innerHTML=["port","front","batt","coil","power","board"].map(k=>`<option value="${k}">${PARTS[k][0]}</option>`).join("");
+const EX=[["14 Pro: два узла",'"product" : "iPhone15,2",\n"panicString" : "panic(cpu 1): SMC PANIC - ASSERTION FAILED: SMC BSC failure, S.sensor array 0 - 4 is 0x0, 0xc0000, 0x0, 0x0, 0x0"'],["17 Pro Max: SMC",'"product" : "iPhone18,2",\n"panicString" : "SMC PANIC - ASSERT: SMC BSC failure, S.sensor array 0 - 5 is 0, 6291456, 0, 0, 0"'],["12 Pro: Prs0",'"product" : "iPhone13,3",\n"panicString" : "userspace watchdog timeout: no successful checkins from thermalmonitord\\nMissing sensor(s): Prs0"']];
+$("ex").innerHTML=EX.map((e,i)=>`<button data-i="${i}">${e[0]}</button>`).join("");
+let rep="";
+function run(go){const txt=$("t").value;document.querySelectorAll(".on").forEach(e=>e.classList.remove("on"));
+if(!txt.trim()){$("out").innerHTML="<p><b>Здесь будет результат.</b></p><p>Вставьте лог или откройте файл .ips.</p>";return}
+const r=analyze(txt,$("m").value,mine),it=r.items.length?r.items:[{p:"unk",k:"Известных признаков в тексте нет",n:"Проверьте, что это файл panic-full и он вставлен целиком, вместе со строкой panicString."}];
+const ps=[...new Set(it.map(x=>x.p))];for(const p of ps){$("z-"+p)?.classList.add("on");$("t-"+p)?.classList.add("on")}
+const auto=MODELS[r.prod],warn=$("m").value&&auto&&auto!==r.model?`<p><b>В логе указан ${auto}, а выбран ${r.model}.</b></p>`:"";
+const sample=EX.some(e=>e[1]===txt)?'<p class="dim">Это пример, а не ваш телефон.</p>':"";
+$("out").innerHTML=sample+warn+`<div><b>${esc(r.model||r.prod||"Модель не определена")}</b>${r.ios?` <span class="dim">${esc(r.ios)}</span>`:""}</div>`+ps.map((p,i)=>{const x=it.filter(y=>y.p===p);return`<div class="${i?"it":""}"><div class="part">${PARTS[p][0]}</div>${x.map(y=>`<p><code>${esc(y.k)}</code>${y.n?"<br>"+esc(y.n):""}${y.c?`<br><span class="dim">Надёжность: ${y.c}</span>`:""}</p>`).join("")}<ul>${PARTS[p][1].map(s=>`<li>${s}</li>`).join("")}</ul></div>`}).join("")+'<button id="cp">Копировать отчёт</button>';
+rep=[r.model||r.prod||"iPhone",r.date,...ps.flatMap(p=>["",PARTS[p][0],...it.filter(y=>y.p===p).map(y=>y.k+(y.n?". "+y.n:"")),...PARTS[p][1].map(s=>"- "+s)])].filter((x,i)=>x||i>1).join("\n");
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(rep);$("cp").textContent="Скопировано"}catch(e){$("cp").textContent="Не удалось скопировать"}};
+if(go&&innerWidth<800)$("res").scrollIntoView({behavior:"smooth"})}
+function table(){const q=$("q").value.trim().toLowerCase();$("tb").innerHTML=[...G].reverse().map(g=>{const t=g.n.join(", "),rows=g.c.filter(c=>!q||(t+" "+hex(c[0])+" "+c[0]+" "+PARTS[c[1]][0]).toLowerCase().includes(q));return rows.length?`<tr><td class="g" colspan="3">${t}</td></tr>`+rows.map(c=>`<tr><td><code>${hex(c[0])}</code><br><span class="dim">${c[0]}</span></td><td>${PARTS[c[1]][0]}${c[3]?`<br><span class="dim">${c[3]}</span>`:""}</td><td class="dim">${CONF[c[2]]}</td></tr>`).join(""):""}).join("")||'<tr><td colspan="3">Ничего не найдено.</td></tr>'}
+function list(){$("mine").innerHTML=mine.length?"<table>"+mine.map((x,i)=>`<tr><td>${esc(x.m)}</td><td><code>${hex(x.c)}</code></td><td>${PARTS[x.p]?.[0]||""}</td><td><button data-d="${i}">Удалить</button></td></tr>`).join("")+"</table>":""}
+$("go").onclick=()=>run(1);$("t").oninput=()=>run();$("m").onchange=()=>run();$("q").oninput=table;
+$("cl").onclick=()=>{$("t").value="";$("m").value="";run()};
+$("ex").onclick=e=>{const i=e.target.dataset.i;if(i){$("m").value="";$("t").value=EX[i][1];run(1)}};
+$("f").onchange=async e=>{const f=e.target.files[0];if(f){$("m").value="";$("t").value=await f.text();run(1)}e.target.value=""};
+$("ab").onclick=()=>{const v=$("ac").value.trim(),c=/^(0x[0-9a-f]+|\d+)$/i.test(v)?Number(v):0;if(!c||c>0xffffffff){$("am2").textContent="Введите код в виде 0x600000 или 6291456.";return}
+const m=$("am").value;mine=mine.filter(x=>x.m!==m||x.c!==c);mine.push({m,c,p:$("ap").value});$("ac").value="";$("am2").textContent=save()?"Сохранено в этом браузере.":"Браузер не дал сохранить: код действует до закрытия страницы.";list();run()};
+$("mine").onclick=e=>{const d=e.target.dataset.d;if(d){mine.splice(+d,1);save();list();run()}};
+$("t").value=EX[0][1];table();list();run()}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
