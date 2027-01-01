@@ -1,4 +1,6 @@
-# Panic Full
+<img src="build/icon.png" width="128" alt="AzamatPanick">
+
+# AzamatPanick
 
 Анализатор логов panic-full для iPhone от AZAMAT UNLOCK. Вставьте лог, откройте файл `.ips` или введите код SMC: программа определит модель и покажет, какую деталь проверить первой. Логи никуда не отправляются.
 
@@ -6,8 +8,8 @@
 
 Откройте раздел **Releases** справа на странице репозитория:
 
-- **Windows 10/11:** `PanicFull-Windows-Setup.exe`
-- **MacBook (Intel и Apple Silicon):** `PanicFull-Mac.dmg`
+- **Windows 10/11:** `AzamatPanick-Windows-Setup.exe`
+- **MacBook (Intel и Apple Silicon):** `AzamatPanick-Mac.dmg`
 
 Программа не подписана платным сертификатом, поэтому система покажет предупреждение при первом запуске:
 

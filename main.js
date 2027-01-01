@@ -6,7 +6,7 @@ const isWeb = url => /^https:\/\//.test(url);
 function createWindow() {
   const win = new BrowserWindow({
     width: 1180, height: 860, minWidth: 380, minHeight: 500,
-    title: 'Panic Full',
+    title: 'AzamatPanick',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   // Ссылки на источники открываются в обычном браузере, а не внутри программы

@@ -1,6 +1,6 @@
 {
-  "name": "panic-full",
-  "productName": "Panic Full",
+  "name": "azamatpanick",
+  "productName": "AzamatPanick",
   "version": "1.0.0",
   "description": "iPhone panic-full log analyzer",
   "author": "AZAMAT UNLOCK",
@@ -12,7 +12,7 @@
   },
   "build": {
     "publish": null,
-    "appId": "com.azamatunlock.panicfull",
+    "appId": "com.azamatunlock.azamatpanick",
     "files": [
       "main.js",
       "app/**"
@@ -28,7 +28,7 @@
       ]
     },
     "nsis": {
-      "artifactName": "PanicFull-Windows-Setup.${ext}"
+      "artifactName": "AzamatPanick-Windows-Setup.${ext}"
     },
     "mac": {
       "category": "public.app-category.utilities",
@@ -44,7 +44,7 @@
       ]
     },
     "dmg": {
-      "artifactName": "PanicFull-Mac.${ext}"
+      "artifactName": "AzamatPanick-Mac.${ext}"
     }
   },
   "devDependencies": {
